@@ -26,6 +26,9 @@ namespace DotCast.Library.Handlers
             }
             else
             {
+                // A cover explicitly saved in the editor survives tag reprocessing.
+                if (!string.IsNullOrWhiteSpace(audioBook.AudioBookInfo.ImageUrl))
+                    message.AudioBookInfo.ImageUrl = audioBook.AudioBookInfo.ImageUrl;
                 audioBook.AudioBookInfo = message.AudioBookInfo;
                 await repository.UpdateAsync(audioBook);
             }

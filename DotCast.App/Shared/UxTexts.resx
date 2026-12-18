@@ -233,4 +233,16 @@
   <data name="Listening" xml:space="preserve"><value>Listening</value></data>
   <data name="RssPollDays" xml:space="preserve"><value>RSS poll days</value></data>
   <data name="LikelyFinished" xml:space="preserve"><value>Likely finished</value></data>
+  <data name="Tab_suggestions" xml:space="preserve"><value>Find metadata</value></data>
+  <data name="SuggestionsHelp" xml:space="preserve"><value>Search book providers, compare results and choose fields to copy. Save your changes when ready. Empty provider fields keep your current values.</value></data>
+  <data name="SuggestionsLoading" xml:space="preserve"><value>Looking up metadata…</value></data>
+  <data name="SuggestionsFailed" xml:space="preserve"><value>Metadata providers could not be reached. Please try again.</value></data>
+  <data name="SuggestionsEmpty" xml:space="preserve"><value>No matching books found. Try a shorter title or change the author.</value></data>
+  <data name="SearchProviders" xml:space="preserve"><value>Search providers</value></data>
+  <data name="ApplyFields" xml:space="preserve"><value>Choose fields to copy</value></data>
+  <data name="ApplySuggestion" xml:space="preserve"><value>Copy selected fields</value></data>
+  <data name="SuggestionApplied" xml:space="preserve"><value>Metadata copied to your draft. Save to keep the changes.</value></data>
+  <data name="Cover" xml:space="preserve"><value>Cover</value></data>
+  <data name="CurrentCover" xml:space="preserve"><value>Current cover</value></data>
+  <data name="ProviderCover" xml:space="preserve"><value>Provider cover</value></data>
 </root>

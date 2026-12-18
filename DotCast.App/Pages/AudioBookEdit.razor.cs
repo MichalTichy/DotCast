@@ -38,7 +38,7 @@ public partial class AudioBookEdit : AppPage
     private string Snapshot() => Data is null ? "" : JsonSerializer.Serialize(new
     {
         Data.AudioBookInfo.Name, Data.AudioBookInfo.AuthorName, Data.AudioBookInfo.SeriesName,
-        Data.AudioBookInfo.OrderInSeries, Data.AudioBookInfo.Description, Data.Rating,
+        Data.AudioBookInfo.OrderInSeries, Data.AudioBookInfo.Description, Data.AudioBookInfo.ImageUrl, Data.Rating,
         Categories = Data.AudioBookInfo.Categories.Select(category => category.Name).Order(),
         Chapters = Data.AudioBookInfo.Chapters.Select(chapter => chapter.FileId)
     });
@@ -75,6 +75,8 @@ public partial class AudioBookEdit : AppPage
         finally { IsSaving = false; }
     }
     private async Task Save() => await SaveAsync();
+    private void ShowSuggestions() => ActiveTab = "suggestions";
+    private void SuggestionApplied() { Message = Ux.Text("SuggestionApplied"); ActiveTab = "metadata"; }
     private async Task SaveAndExit() { if (await SaveAsync()) Leave(LibraryUrl); }
     private void Leave(string location) { allowNavigation = true; PendingLocation = null; NavigationManager.NavigateTo(location); }
     private void BeforeNavigation(LocationChangingContext context)

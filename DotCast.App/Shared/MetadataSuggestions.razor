@@ -1,0 +1,47 @@
+@inherits AppComponentBase
+<section class="suggestions-workflow" aria-busy="@IsLoading.ToString().ToLowerInvariant()">
+    <div class="suggestion-list">
+        <h2>@Ux.Text("Tab_suggestions")</h2>
+        <p>@Ux.Text("SuggestionsHelp")</p>
+        <div class="metadata-grid">
+            <label for="suggestion-title">@Ux.Text("Name")<input id="suggestion-title" class="form-control" @bind="SearchTitle" /></label>
+            <label for="suggestion-author">@Ux.Text("Author")<input id="suggestion-author" class="form-control" @bind="SearchAuthor" /></label>
+        </div>
+        <button class="secondary-action" @onclick="Search" disabled="@IsLoading">@Ux.Text(IsLoading ? "SuggestionsLoading" : "SearchProviders")</button>
+        @if (Error != null) { <p role="alert">@Error</p> }
+        else if (IsLoading) { <p role="status">@Ux.Text("SuggestionsLoading")</p> }
+        else if (Suggestions.Count == 0) { <p role="status">@Ux.Text("SuggestionsEmpty")</p> }
+        @foreach (var suggestion in Suggestions)
+        {
+            <button type="button" class="suggestion-result @(Selected == suggestion ? "is-active" : "")" aria-pressed="@((Selected == suggestion).ToString().ToLowerInvariant())" @onclick="() => Selected = suggestion">
+                @if (!string.IsNullOrWhiteSpace(suggestion.ImgUrl)) { <img src="@suggestion.ImgUrl" alt="" loading="lazy" /> }
+                <span><strong>@suggestion.Title</strong><small>@suggestion.Author</small><small>@suggestion.Source</small></span>
+            </button>
+        }
+    </div>
+    @if (Selected is { } selected)
+    {
+        <div class="suggestion-compare">
+            <h2>@Ux.Text("ApplyFields")</h2>
+            <p>@selected.Source</p>
+            <label><input type="checkbox" @bind="ApplyTitle" /> @Ux.Text("Name")</label>
+            <div class="compare-row"><span>@Current.AudioBookInfo.Name</span><strong>@selected.Title</strong></div>
+            <label><input type="checkbox" @bind="ApplyAuthor" /> @Ux.Text("Author")</label>
+            <div class="compare-row"><span>@Current.AudioBookInfo.AuthorName</span><strong>@selected.Author</strong></div>
+            <label><input type="checkbox" @bind="ApplySeries" disabled="@string.IsNullOrWhiteSpace(selected.SeriesName)" /> @Ux.Text("Series")</label>
+            <div class="compare-row"><span>@Current.AudioBookInfo.SeriesName @Current.AudioBookInfo.OrderInSeries</span><strong>@selected.SeriesName @selected.OrderInSeries</strong></div>
+            <label><input type="checkbox" @bind="ApplyDescription" disabled="@string.IsNullOrWhiteSpace(selected.Description)" /> @Ux.Text("Description")</label>
+            <div class="compare-row"><span>@Current.AudioBookInfo.Description</span><strong>@selected.Description</strong></div>
+            <label><input type="checkbox" @bind="ApplyCategories" disabled="@(selected.Categories.Count == 0)" /> @Ux.Text("Categories")</label>
+            <div class="compare-row"><span>@string.Join(", ", Current.AudioBookInfo.Categories.Select(c => c.Name))</span><strong>@string.Join(", ", selected.Categories.Select(c => c.Name))</strong></div>
+            <label><input type="checkbox" @bind="ApplyRating" disabled="@(selected.PercentageRating == 0)" /> @Ux.Text("Rating")</label>
+            <div class="compare-row"><span>@Ux.Rating(Current.Rating)</span><strong>@Ux.Rating(selected.PercentageRating)</strong></div>
+            <label><input type="checkbox" @bind="ApplyCover" disabled="@string.IsNullOrWhiteSpace(selected.ImgUrl)" /> @Ux.Text("Cover")</label>
+            <div class="compare-row">
+                <span>@if (!string.IsNullOrWhiteSpace(Current.AudioBookInfo.ImageUrl)) { <img class="suggestion-cover" src="@Current.AudioBookInfo.ImageUrl" alt="@Ux.Text("CurrentCover")" /> }</span>
+                <span>@if (!string.IsNullOrWhiteSpace(selected.ImgUrl)) { <img class="suggestion-cover" src="@selected.ImgUrl" alt="@Ux.Text("ProviderCover")" /> }</span>
+            </div>
+            <button class="primary-action" @onclick="Apply">@Ux.Text("ApplySuggestion")</button>
+        </div>
+    }
+</section>

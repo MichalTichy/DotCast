@@ -27,6 +27,7 @@
             {
                 <button id="@("edit-tab-" + section)" role="tab" aria-selected="@((ActiveTab == section).ToString().ToLowerInvariant())" aria-controls="edit-panel" tabindex="@(ActiveTab == section ? 0 : -1)" class="@(ActiveTab == section ? "is-active" : "")" @onclick="() => ActiveTab = section">@Ux.Text("Tab_" + section)</button>
             }
+            <button id="edit-tab-suggestions" role="tab" aria-selected="@((ActiveTab == "suggestions").ToString().ToLowerInvariant())" aria-controls="edit-panel" tabindex="@(ActiveTab == "suggestions" ? 0 : -1)" class="@(ActiveTab == "suggestions" ? "is-active" : "")" @onclick="ShowSuggestions">@Ux.Text("Tab_suggestions")</button>
         </nav>
         <main id="edit-panel" class="edit-panel" role="tabpanel" aria-labelledby="@("edit-tab-" + ActiveTab)">
             <fieldset disabled="@IsSaving">
@@ -54,6 +55,10 @@
                         @if (IsDirty) { <p role="status">@Ux.Text("SaveBeforeUpload")</p> }
                         else { <FileUpload PresignedUrlFactory="CreatePresignedUrl" Completed="UploadCompleted" /> }
                     </section>
+                }
+                else if (ActiveTab == "suggestions")
+                {
+                    <MetadataSuggestions Title="@Data.AudioBookInfo.Name" Author="@Data.AudioBookInfo.AuthorName" Current="@Data" Applied="SuggestionApplied" @key="Id" />
                 }
                 else
                 {

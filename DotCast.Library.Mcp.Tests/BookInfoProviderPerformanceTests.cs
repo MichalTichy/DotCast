@@ -82,6 +82,36 @@ public sealed class BookInfoProviderPerformanceTests(ITestOutputHelper output)
             CollectAsync(Provider(goodreads, http).GetBookInfoAsync("Book", "Author", cancellation.Token)));
         Assert.True(pages.CancelledRequests > 0);
     }
+
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public async Task AnUnavailableDetailDoesNotDiscardOtherSearchResults(bool goodreads)
+    {
+        using var pages = new BookPageHttpHandler();
+        pages.UnavailableBooks.Add(0);
+        using var http = new HttpClient(pages);
+        var items = await CollectAsync(Provider(goodreads, http).GetBookInfoAsync("Book", maxResults: 2));
+        Assert.Equal(new[] { "Book 1", "Book 2" }, items.Select(item => item.Title));
+    }
+
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public async Task GraphMetadataSupportsStringRatingsImagesAndCurrentGenreNames(bool goodreads)
+    {
+        using var pages = new BookPageHttpHandler { DetailHtml = """
+            <script type="application/ld+json">{"@type":"WebSite","name":"Provider"}</script>
+            <script type="application/ld+json">broken</script>
+            <script type="application/ld+json">{"@graph":[{"@type":["Book","Product"],
+            "name":"Nástupci","author":[null,{"name":"Leoš Kyša"}],"image":{"url":"/cover.png"},
+            "aggregateRating":{"ratingValue":"4.3","bestRating":"5"},"genre":["Thrillery","Literatura česká","Thriller"]}]}</script>
+            """ };
+        using var http = new HttpClient(pages);
+        var item = Assert.Single(await CollectAsync(Provider(goodreads, http).GetBookInfoAsync("Nástupci", maxResults: 1)));
+        Assert.Equal("Nástupci", item.Title);
+        Assert.Equal("Leoš Kyša", item.Author);
+        Assert.Equal(86, item.PercentageRating);
+        Assert.EndsWith("/cover.png", item.ImgUrl);
+        Assert.Contains(item.Categories, category => category.Name == "Thrillers");
+        if (!goodreads) Assert.Contains(item.Categories, category => category.Name == "Czech Literature");
+    }
     [Theory] [InlineData(false)] [InlineData(true)]
     public async Task ControlledLatencyBenchmark(bool goodreads)
     {
