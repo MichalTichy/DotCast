@@ -5,7 +5,6 @@ using DotCast.Infrastructure.BookInfoProvider.Base;
 using DotCast.SharedKernel.Models;
 using System.Globalization;
 using System.Net;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace DotCast.Infrastructure.BookInfoProvider.Goodreads
@@ -63,7 +62,7 @@ namespace DotCast.Infrastructure.BookInfoProvider.Goodreads
         private async Task<FoundBookInfo> GetBookInfoAsync(string url, CancellationToken cancellationToken)
         {
             var page = await LoadPageAsync(url, cancellationToken);
-            var schema = ExtractBookSchema(page);
+            var schema = BookInfoSchema.Extract(page.QuerySelectorAll("script[type='application/ld+json']").Select(script => script.TextContent));
 
             var title = CleanTitle(FirstText(page, "[data-testid=\"bookTitle\"]"))
                         ?? CleanTitle(schema?.Title)
@@ -82,7 +81,9 @@ namespace DotCast.Infrastructure.BookInfoProvider.Goodreads
             var series = ExtractSeries(page, schema?.Title);
             var imageUrl = ToAbsoluteUrl(schema?.ImgUrl ?? GetMetaContent(page, "meta[property=\"og:image\"]"));
             var rating = schema?.PercentageRating ?? ParseRating(FirstText(page, ".RatingStatistics__rating"));
-            var categories = ExtractCategories(page);
+            var categories = ExtractCategories(page)
+                .Concat((schema?.Genres ?? []).Where(genre => genreMap.ContainsKey(genre)).Select(genre => genreMap[genre]))
+                .DistinctBy(category => category.Name).ToList();
 
             return new FoundBookInfo(title, author, description, series.Name, series.Order, imageUrl, rating, categories, SourceName);
         }
@@ -145,80 +146,6 @@ namespace DotCast.Infrastructure.BookInfoProvider.Goodreads
             var config = Configuration.Default;
             var context = BrowsingContext.New(config);
             return await context.OpenAsync(request => request.Content(html).Address(url), cancellationToken);
-        }
-
-        private static BookSchema? ExtractBookSchema(IDocument page)
-        {
-            var json = page.QuerySelector("script[type=\"application/ld+json\"]")?.TextContent;
-            if (string.IsNullOrWhiteSpace(json))
-            {
-                return null;
-            }
-
-            try
-            {
-                using var document = JsonDocument.Parse(json);
-                var root = document.RootElement;
-                var title = ReadString(root, "name");
-                var author = ReadAuthor(root);
-                var image = ReadString(root, "image");
-                var description = ReadString(root, "description");
-                var percentageRating = ReadPercentageRating(root);
-                return new BookSchema(title, author, image, description, percentageRating);
-            }
-            catch (JsonException)
-            {
-                return null;
-            }
-        }
-
-        private static string? ReadAuthor(JsonElement root)
-        {
-            if (!root.TryGetProperty("author", out var author))
-            {
-                return null;
-            }
-
-            if (author.ValueKind == JsonValueKind.Object)
-            {
-                return ReadString(author, "name");
-            }
-
-            if (author.ValueKind == JsonValueKind.Array)
-            {
-                return author
-                    .EnumerateArray()
-                    .Select(element => element.ValueKind == JsonValueKind.Object ? ReadString(element, "name") : element.GetString())
-                    .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
-            }
-
-            return author.ValueKind == JsonValueKind.String ? NormalizeWhitespace(author.GetString()) : null;
-        }
-
-        private static int? ReadPercentageRating(JsonElement root)
-        {
-            if (!root.TryGetProperty("aggregateRating", out var rating)
-                || !rating.TryGetProperty("ratingValue", out var ratingValue))
-            {
-                return null;
-            }
-
-            if (!ratingValue.TryGetDouble(out var parsedRating))
-            {
-                return null;
-            }
-
-            return (int)Math.Round(parsedRating / 5 * 100);
-        }
-
-        private static string? ReadString(JsonElement element, string propertyName)
-        {
-            if (!element.TryGetProperty(propertyName, out var property) || property.ValueKind != JsonValueKind.String)
-            {
-                return null;
-            }
-
-            return NormalizeWhitespace(property.GetString());
         }
 
         private static string? ExtractDescription(IDocument page)
@@ -413,6 +340,5 @@ namespace DotCast.Infrastructure.BookInfoProvider.Goodreads
 
         private sealed record GoodreadsSearchResult(string Title, string? Author, string Url);
 
-        private sealed record BookSchema(string? Title, string? Author, string? ImgUrl, string? Description, int? PercentageRating);
     }
 }

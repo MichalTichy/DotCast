@@ -14,6 +14,38 @@ public sealed class MetadataManagerRegressionTests : IDisposable
     private readonly AudioMetadataManager manager = new(new M3uManager(), NullLogger<AudioMetadataManager>.Instance);
 
     [Theory]
+    [InlineData("cover.png")]
+    [InlineData("COVER.JPG")]
+    [InlineData("Cover.webp")]
+    [InlineData("cover.avif")]
+    public async Task Designated_cover_is_selected_independently_of_image_tags_and_file_order(string coverName)
+    {
+        var coverPath = Path.Combine(directory, coverName);
+        // Selection needs the image file, not EXIF or other optional image metadata.
+        await File.WriteAllBytesAsync(coverPath, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="));
+        var otherPath = Path.Combine(directory, "back.jpg");
+        await File.WriteAllBytesAsync(otherPath, [1]);
+        var audioPath = CreateWaveFile("chapter.wav");
+        foreach (var paths in new[] { new[] { coverPath, otherPath, audioPath }, new[] { audioPath, otherPath, coverPath } })
+        {
+            var info = await manager.ExtractMetadata(new("test-cover", paths.Select(LocalFile).ToList(), null));
+            Assert.Equal(LocalFile(coverPath).RemotePath, info.ImageUrl);
+            Assert.Single(info.Chapters);
+        }
+    }
+
+    [Fact]
+    public async Task Empty_cover_falls_back_to_another_local_image()
+    {
+        var coverPath = Path.Combine(directory, "cover.png");
+        await File.WriteAllBytesAsync(coverPath, []);
+        var otherPath = Path.Combine(directory, "front.jpg");
+        await File.WriteAllBytesAsync(otherPath, [1]);
+        var info = await manager.ExtractMetadata(new("test-cover", [LocalFile(coverPath), LocalFile(otherPath)], null));
+        Assert.Equal(LocalFile(otherPath).RemotePath, info.ImageUrl);
+    }
+
+    [Theory]
     [InlineData("cover.jpg")]
     [InlineData("cover.JPG")]
     [InlineData("cover.jpeg")]

@@ -9,7 +9,8 @@ public class AudiobookInfoSuggestionsRequestHandler(
     public async Task<IReadOnlyCollection<FoundBookInfo>> Handle(AudiobookInfoSuggestionsRequest message, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (message.Count <= 0) return [];
+        if (string.IsNullOrWhiteSpace(message.Name) || message.Count <= 0) return [];
+        message = message with { Name = message.Name.Trim(), AuthorName = message.AuthorName?.Trim(), Count = Math.Min(message.Count ?? 10, 10) };
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var tasks = bookInfoProviders.Select(provider => ReadProviderAsync(provider, message, stop.Token)).ToArray();
         var result = new List<FoundBookInfo>();

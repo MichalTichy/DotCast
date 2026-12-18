@@ -11,8 +11,7 @@ namespace DotCast.Infrastructure.MetadataManager
     {
         public async Task<AudioBookInfo> ExtractMetadata(StorageEntryWithFiles source, CancellationToken cancellationToken = default)
         {
-            string? image = null;
-            var imageIsDesignatedCover = false;
+            var image = CoverImageSelector.SelectCover(source);
             string? title = null;
             string? author = null;
             string? description = null;
@@ -38,6 +37,8 @@ namespace DotCast.Infrastructure.MetadataManager
                         continue;
                     }
 
+                    // Image selection must not depend on support for image metadata in TagLib.
+                    if (CoverImageSelector.IsImage(file.LocalPath)) continue;
                     File metadata;
                     try
                     {
@@ -65,16 +66,7 @@ namespace DotCast.Infrastructure.MetadataManager
                     {
                         files.Add((file, metadata));
                     }
-                    else if (metadata.Properties.MediaTypes == MediaTypes.Photo)
-                    {
-                        if (imageIsDesignatedCover)
-                        {
-                            continue;
-                        }
-
-                        image = file.RemotePath;
-                        imageIsDesignatedCover = Path.GetFileNameWithoutExtension(metadata.Name).ToLower() == "cover";
-                    }
+                    else metadata.Dispose();
                 }
 
                 if (fileOrder != null && files.Select(t => Path.GetFileName(t.info.LocalPath)).All(t => fileOrder.Contains(t)))
@@ -197,6 +189,7 @@ namespace DotCast.Infrastructure.MetadataManager
                     }
 
                     // Covers have no audio tags, and malformed images must not block a save.
+                    if (CoverImageSelector.IsImage(localFileInfo.LocalPath)) continue;
                     var extension = Path.GetExtension(localFileInfo.LocalPath).TrimStart('.').ToLowerInvariant();
                     if (FileTypes.AvailableTypes.TryGetValue($"taglib/{extension}", out var fileType)
                         && typeof(TagLib.Image.File).IsAssignableFrom(fileType))

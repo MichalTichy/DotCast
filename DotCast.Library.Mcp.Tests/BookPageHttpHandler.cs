@@ -12,6 +12,8 @@ public sealed class BookPageHttpHandler : HttpMessageHandler
     public HttpStatusCode SearchStatus { get; init; } = HttpStatusCode.OK;
     public Func<int, TimeSpan> DetailDelay { get; init; } = _ => TimeSpan.FromMilliseconds(80);
     public HashSet<int> InvalidBooks { get; } = [];
+    public HashSet<int> UnavailableBooks { get; } = [];
+    public string? DetailHtml { get; init; }
     public int MaximumActive => maximumActive;
     public int DetailRequests => detailRequests;
     public int CancelledRequests => cancelledRequests;
@@ -36,6 +38,8 @@ public sealed class BookPageHttpHandler : HttpMessageHandler
         try
         {
             await Task.Delay(DetailDelay(id), cancellationToken);
+            if (UnavailableBooks.Contains(id)) return Page("Unavailable", HttpStatusCode.NotFound);
+            if (DetailHtml != null) return Page(DetailHtml);
             var json = JsonSerializer.Serialize(new Dictionary<string, object?> {
                 ["@type"] = "Book", ["name"] = InvalidBooks.Contains(id) ? "ERROR" : $"Book {id}",
                 ["author"] = new { name = "Author" }, ["description"] = "Fixture description" });
