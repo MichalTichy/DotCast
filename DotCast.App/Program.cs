@@ -36,6 +36,7 @@ namespace DotCast.App
 
             InstallerDiscovery.RunInstallersFromAllReferencedAssemblies(builder.Services, builder.Configuration, isProduction, "DotCast");
             builder.Services.AddLibraryMcp();
+            builder.Services.AddHealthChecks();
 
             builder.Services.AddControllers()
                 .AddApplicationPart(typeof(UploadFileEndpoint).Assembly)
@@ -92,6 +93,7 @@ namespace DotCast.App
             app.UseLibraryMcpBoundary();
             app.UseAuthorization();
             app.UseMiddleware<UserClaimsMiddleware>();
+            app.MapHealthChecks("/health").AllowAnonymous();
             app.MapControllers();
             app.MapLibraryMcp();
             app.MapBlazorHub();
