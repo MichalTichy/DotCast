@@ -10,7 +10,7 @@ AudioBook name is retrieved from the folder name.
 
 Probe `/health` for application availability. The response is available without signing in.
 
-To send structured application logs and logged exceptions to Gotcha, set these variables on the DotCast container:
+To send structured application logs and logged exceptions to Gotcha, set the following variables on the DotCast container.
 
 ```dotenv
 OTEL_EXPORTER_OTLP_ENDPOINT=https://gotcha.example.com
