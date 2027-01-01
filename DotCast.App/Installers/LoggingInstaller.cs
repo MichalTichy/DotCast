@@ -1,4 +1,5 @@
 using DotCast.Infrastructure.IoC;
+using OpenTelemetry.Logs;
 
 namespace DotCast.App.Installers
 {
@@ -8,11 +9,15 @@ namespace DotCast.App.Installers
         {
             services.AddLogging(loggingBuilder =>
             {
-                var seq = configuration["Seq:Url"];
-
-                if (!string.IsNullOrWhiteSpace(seq))
+                if (!string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"])
+                    || !string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_LOGS_ENDPOINT"]))
                 {
-                    loggingBuilder.AddSeq(seq, configuration["Seq:ApiKey"]);
+                    loggingBuilder.AddOpenTelemetry(options =>
+                    {
+                        options.IncludeFormattedMessage = true;
+                        options.IncludeScopes = true;
+                        options.AddOtlpExporter();
+                    });
                 }
 
                 loggingBuilder.AddConsole();
